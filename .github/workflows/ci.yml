@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (ruff, mypy, pytest with PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maint_tracker
+          POSTGRES_PASSWORD: maint_tracker
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U maint_tracker"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      MAINT_DB_PASSWORD: maint_tracker
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Type-check
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Check that the migrations match the models
+        run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          MAINT_ENVIRONMENT: development
+
+      - name: Check the production settings
+        run: |
+          MAINT_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))") \
+            uv run python manage.py check --deploy --fail-level WARNING
+        env:
+          MAINT_ENVIRONMENT: production
+          MAINT_ALLOWED_HOSTS: '["maintenance.example.com"]'

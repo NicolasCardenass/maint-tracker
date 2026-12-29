@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "accounts",
+    "assets",
 ]
 
 MIDDLEWARE = [
@@ -83,7 +84,8 @@ REST_FRAMEWORK: dict[str, Any] = {
     # An endpoint is only public when its view says so.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["config.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "config.errors.handle_exception",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 

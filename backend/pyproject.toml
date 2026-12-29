@@ -44,6 +44,11 @@ strict = true
 files = ["."]
 plugins = ["mypy_django_plugin.main"]
 
+[[tool.mypy.overrides]]
+# Django's admin classes are generic in the stubs only, not when the code runs.
+module = "*.admin"
+disable_error_code = ["type-arg"]
+
 [tool.django-stubs]
 django_settings_module = "tests.settings"
 

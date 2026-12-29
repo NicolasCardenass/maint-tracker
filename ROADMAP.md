@@ -4,7 +4,7 @@ Each step is small, tested and works by itself.
 
 - [x] Set up the backend: Django and Django REST Framework, settings from the environment, health
       check with the database, CI
-- [ ] Assets and locations
+- [x] Assets and locations
 - [ ] Sign in and roles: technician and supervisor
 - [ ] Work orders with transitions and history
 - [ ] Downtime and repair time when an order is finished

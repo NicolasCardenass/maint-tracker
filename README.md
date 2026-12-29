@@ -17,7 +17,14 @@ PostgreSQL; a React app comes later.
   it can't.
 - **Settings from the environment:** without configuration the API assumes production, and it
   refuses to start there with the default secret key or without the host names of the site.
-- **Admin site:** `/admin/`, only with the users for now.
+- **Assets and locations:** each asset has a short unique code (`OVEN-1`), a location, a criticality,
+  the date it started running and, once out of use, the date it was retired. A location that has
+  assets can't be deleted.
+- **Rules in the database too:** unique codes, valid values and dates in order are constraints in
+  PostgreSQL, so they hold for two requests at the same time and for changes made outside the API.
+- **Errors that explain:** a conflict with another request answers `409` and a lost database `503`,
+  with a message.
+- **Admin site:** users, assets and locations in `/admin/`.
 
 ## Run it
 
@@ -45,9 +52,24 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
-Open <http://localhost:8000/api/health> and <http://localhost:8000/admin/>.
+Open <http://localhost:8000/admin/>, sign in and add a location and an asset. The same browser then
+opens <http://localhost:8000/api/assets>. Until the API has its own sign in, the admin site's is the
+only one.
 
 Every variable is described in [`backend/.env.example`](./backend/.env.example).
+
+## API
+
+| Method                   | Path                  | Description                                       |
+| ------------------------ | --------------------- | ------------------------------------------------- |
+| `GET`                    | `/api/health`         | Whether the API and its database work; no sign in |
+| `GET`, `POST`            | `/api/locations`      | List by name, or create (`name`)                  |
+| `GET`, `PATCH`, `DELETE` | `/api/locations/{id}` | Read, rename or delete; `409` while it has assets |
+| `GET`, `POST`            | `/api/assets`         | List by code, or create                           |
+| `GET`, `PATCH`, `DELETE` | `/api/assets/{id}`    | Read, change or delete                            |
+
+An asset has `code`, `name`, `location` (the id), `criticality` (`low`, `medium` or `high`),
+`running_since` and `retired_on`. Lists come whole for now, without filters or pages.
 
 ## Checks
 
@@ -75,8 +97,8 @@ nothing wrong with the production settings.
 está cuidando, quanto tempo a máquina ficou parada e quando ela precisa de cuidado de novo. É uma API
 em Django com PostgreSQL; o aplicativo em React vem depois.
 
-O projeto está em andamento. Hoje funcionam a verificação de saúde, que consulta o banco, as
-configurações por variáveis de ambiente, com recusa de iniciar em produção com a chave padrão, e o
-site de administração com os usuários. As próximas etapas estão no [roadmap](./ROADMAP.md).
+O projeto está em andamento. Hoje funciona o cadastro de ativos e locais, pela API e pelo site de
+administração, com as regras garantidas também por restrições no PostgreSQL. A API recusa iniciar em
+produção com a chave padrão. As próximas etapas estão no [roadmap](./ROADMAP.md).
 
 **Para rodar:** siga [Run it](#run-it). É preciso ter uv e PostgreSQL 14 ou mais novo.
